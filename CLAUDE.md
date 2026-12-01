@@ -4,22 +4,29 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository state
 
-This repo currently contains **specification only — no code, no build system, no tests.** The single tracked file is this one (commit `cacb491`). Everything else is untracked: the PRD and empty `firmware/src/`, `hardware/` directories.
+Scaffold and specification only. **No firmware exists yet** — `firmware/` is empty, no board has been inspected, and no sensor reading has been taken. The only working code is host-side Python tooling in `tools/`.
 
-There are therefore no build, lint, or test commands yet. Do not invent them; when the first firmware project lands, document its real commands here.
+## Commands
 
-## Reading the PRD (important gotcha)
-
-`HydroStation_PRD.md` is **not Markdown** — it is a Microsoft Word 2007+ (DOCX/ZIP) file with a `.md` extension. `Read` and `Grep` return binary garbage on it. Extract text instead:
+Host-side tooling uses [uv](https://docs.astral.sh/uv/); Python is pinned in `.python-version`.
 
 ```bash
-unzip -p HydroStation_PRD.md word/document.xml \
-  | python3 -c "import sys,re,html; x=sys.stdin.read(); x=re.sub(r'</w:p>','\n',x); print(html.unescape(re.sub(r'<[^>]+>','',x)))"
+uv sync --extra dev                              # create .venv, install dev deps
+uv run pytest                                    # all tests
+uv run pytest tools/tests/test_units.py::test_version_is_exposed   # single test
+uv run ruff check .                              # lint
+uv run ruff format .                             # format
 ```
 
-`docs/HydroStation_PRD.pdf` is the same document exported to PDF (35 pages). Its embedded fonts are subset-encoded, so naive text extraction is garbled — prefer the DOCX path above.
+CI (`.github/workflows/ci.yml`) runs lint, format check, and pytest on pull requests to `main`. It deliberately does **not** build firmware or assert anything about hardware — those need a physical device and manual sign-off.
 
-The PRD is version 1.0, dated 2026-11-29, status **Proposed**. It is the authoritative source for requirements (FR-01…FR-20), goals (G-01…G-06), the verification plan, and the decision log (D-001…D-006).
+There are no firmware build commands yet. Do not invent them; document the real ones here when the PlatformIO project lands.
+
+## Reading the PRD
+
+`HydroStation_PRD.md` is the authoritative specification — version 1.0, dated 2026-11-29, status **Proposed**. It is the source for requirements (FR-01…FR-20), goals (G-01…G-06), the verification plan, and the decision log (D-001…D-006).
+
+It was reconstructed into real Markdown on 2026-11-30 from the original Word file, which had a `.md` extension and was unreadable to text tooling. `docs/HydroStation_PRD.pdf` is the original export and the fidelity reference; its embedded fonts are subset-encoded, so text extraction from it is garbled — read the Markdown instead.
 
 ## What HydroStation is
 
@@ -63,20 +70,25 @@ The event record schema is in PRD §10.1. Its invariants (event identity, recove
 
 USB power only for MVP (D-003); any battery work needs a separate electrical and thermal review. Never commit Wi-Fi credentials or API keys.
 
-## Planned layout
+## Layout
 
-Per PRD §15, with `web/` allowed to stay empty through MVP:
+Per PRD §15, plus `tools/` for host-side Python. `firmware/`, `hardware/`, and `web/` are scaffolded but empty.
 
 ```
 firmware/   # ESP32-S3 PlatformIO project: platformio.ini, include/, src/ (drivers, sensors, hydration, ui, storage), test/
 hardware/   # wiring, photos, mechanical design, BOM
 docs/       # compatibility, setup, decisions, testing
+tools/      # host-side Python: hydrostation_tools/ package, tests/
 web/        # P1 companion PWA
 ```
 
 ## Language choice
 
-The user prefers Python where appropriate. The PRD specifies a PlatformIO project for the ESP32-S3, which is C++/LVGL territory — but the hydration event logic is required to be testable from recorded or simulated sensor traces (PRD §11, testability), and Python is a good fit for that host-side harness, calibration analysis, and trace tooling. Keep the pure event-processing logic free of hardware dependencies so it can be exercised without a device, whichever language it lands in.
+The user prefers Python where appropriate. The PRD specifies a PlatformIO project for the ESP32-S3, which is C++/LVGL territory — so Python's place here is the host side: the simulated-trace test harness, calibration analysis, and trace tooling, all in `tools/`.
+
+Keep the event-processing logic **pure** and free of hardware dependencies, so it can be exercised without a device (PRD §11, testability). Hardware access belongs behind a thin boundary in `firmware/`.
+
+`tools/hydrostation_tools/` currently holds only the documented g→mL conversion and its estimate caveat. The event state machine is **not** implemented — that is Phase 2, gated behind physical acceptance testing of display, touch, and calibrated weight.
 
 ## Working agreement
 

@@ -1,0 +1,42 @@
+[project]
+name = "hydrostation-tools"
+version = "0.1.0"
+description = "Host-side tooling for the HydroStation hydration tracker: sensor-trace simulation, calibration analysis, and event-logic tests."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["tools/hydrostation_tools"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["tools"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "F",   # pyflakes
+    "I",   # isort
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "SIM", # flake8-simplify
+    "RUF", # ruff-specific
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tools/tests"]
+pythonpath = ["tools"]
+addopts = "-q"

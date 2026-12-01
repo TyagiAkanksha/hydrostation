@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# PlatformIO / ESP32 firmware
+.pio/
+.pioenvs/
+.piolibdeps/
+firmware/.pio/
+
+# Secrets — never commit Wi-Fi credentials or API keys (PRD section 11)
+secrets.h
+secrets.ini
+.env
+.env.*
+!.env.example
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+*.swp
